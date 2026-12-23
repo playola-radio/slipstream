@@ -34,6 +34,17 @@ jobs:
           # PR's base commit and diff released contract files against it.
           fetch-depth: 0
 
+      - name: Every workflow job has a timeout
+        if: runner.os == 'Linux'
+        run: |
+          ruby -ryaml -e '
+            missing = Dir[".github/workflows/*.{yml,yaml}"].flat_map do |file|
+              jobs = YAML.load_file(file, aliases: true)["jobs"] || {}
+              jobs.reject { |_, job| job["uses"] || job["timeout-minutes"] }.keys.map { |name| "#{file}: #{name}" }
+            end
+            abort("Add timeout-minutes to these jobs:\n" + missing.join("\n")) unless missing.empty?
+          '
+
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
